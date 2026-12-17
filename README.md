@@ -1,5 +1,25 @@
 # pWin.ai Opportunities
 
+## Release Status: Human-Reviewed Beta
+
+The preliminary capture path on `main` is a **human-reviewed beta** for early
+capture research, not an autonomous bid/no-bid decision or proposal-readiness
+certification. Automated approvals are marked **Audited\***: their meaning or
+attached evidence may be incomplete. A capture manager must check decision-changing
+interpretations against the source documents before relying on them.
+
+Known issues include an overbroad conditional eligibility summary, an incomplete
+citation attachment, and occasional false-positive audit warnings. These are
+accepted beta limitations, not resolved defects or a passed semantic-stability
+gate. Read the [beta scope, known limitations, and review checklist](docs/human-reviewed-beta.md)
+before using the reports.
+
+For this beta, explicitly select `--depth preliminary` when invoking
+`scripts/capture/run_capture_research.py`. The CLI's legacy `full_360` default and
+market-research paths are not certified by this preliminary-mode evaluation.
+
+## Overview
+
 `pwin-ai-opportunities-engine` packages `pWin.ai Opportunities` as a portable assistant skill for `OpenAI Codex`, `OpenClaw`, and `Claude Code`.
 
 The repo contains the host integration files, Python implementation scripts, templates, documentation, and workspace artifact conventions needed to turn an AI coding assistant into a lightweight federal opportunity scanner and capture-research helper. You install or clone this repo into the AI host you use, then run the skill against a separate company workspace where it writes `procurement/` artifacts such as vendor profiles, scan digests, capture briefs, evidence files, and feedback logs.
@@ -29,7 +49,7 @@ This version reflects the current shipped behavior:
 - Internet access
 - GitHub access to this repo
 
-Strongly recommended:
+For capture research and model-assisted scans:
 
 - An OpenAI API key exposed as `OPENAI_API_KEY`
 - A reasoning-capable OpenAI model for your host
@@ -38,7 +58,7 @@ Optional:
 
 - A `GovTribe MCP` API key exposed as `GOVTRIBE_MCP_API_KEY`
 
-Base scan and capture work with `SAM_API_KEY` alone. `OPENAI_API_KEY` enables only the shipped semantic reasoning path. `GovTribe MCP` uses `GOVTRIBE_MCP_API_KEY` directly, is optional, and is disabled by default per workspace.
+A heuristic scan can run with `SAM_API_KEY` alone. Capture requires `OPENAI_API_KEY` in the shell running the scripts, even if you are signed in to a chat host. `GovTribe MCP` uses `GOVTRIBE_MCP_API_KEY` directly, is optional, and is disabled by default per workspace.
 
 If your GitHub setup uses HTTPS instead of SSH, swap the clone URLs below to the HTTPS form you normally use.
 
@@ -79,7 +99,7 @@ Required minimum:
 export SAM_API_KEY="your-sam-gov-key"
 ```
 
-Recommended for the shipped reasoning path:
+Required for capture and optional for scan reasoning:
 
 ```bash
 export OPENAI_API_KEY="your-openai-key"
@@ -208,9 +228,9 @@ GovTribe enrichment can help at three points in the workflow:
 
 - **Vendor bootstrap:** Start from a GovTribe vendor URL, vendor name, or UEI and pre-populate `vendor-profile.json` with available UEI, profile URL, NAICS and taxonomy fields, SBA certifications, contract vehicles, award history, buyer signals, and GovTribe summary text.
 - **Opportunity scanning:** Match official-source opportunities against GovTribe records and, when scan retrieval is explicitly enabled, add GovTribe-sourced opportunity candidates using vendor capability terms, profile context, and NAICS filters.
-- **Capture research:** Add commercial context such as likely incumbents, prior awards, recompete clues, related procurements, vehicle or IDV lineage, contract value or ceiling signals, teaming posture, next questions, and government-file metadata or snippets when available.
+- **Legacy capture research** Add commercial context such as likely incumbents, prior awards, recompete clues, related procurements, vehicle or IDV lineage, contract value or ceiling signals, teaming posture, next questions, and government-file metadata or snippets when available.
 
-The skill keeps GovTribe-derived facts labeled as subscription-derived commercial intelligence until you confirm them. Scan and capture outputs can include `commercial_intel.source_statuses`, `commercial_intel.matches`, `cross_source_evidence`, and explicit conflict notes when official and commercial signals disagree. If GovTribe is not configured, returns no match, exposes an incompatible tool contract, or has a transient error, the official-source path should still complete and report the GovTribe status separately.
+The skill keeps GovTribe-derived facts labeled as subscription-derived commercial intelligence until you confirm them. Scan and legacy capture outputs can include `commercial_intel.source_statuses`, `commercial_intel.matches`, `cross_source_evidence`, and explicit conflict notes when official and commercial signals disagree. If GovTribe is not configured, returns no match, exposes an incompatible tool contract, or has a transient error, the official-source path should still complete and report the GovTribe status separately.
 
 ## 6. Optional: Enable GovTribe in This Workspace
 
@@ -235,7 +255,7 @@ PY
 What `GovTribe MCP` adds when it is both enabled and configured:
 
 - optional scan-time commercial-intelligence matching
-- optional capture-time incumbent, vehicle, related-procurement, and teaming clues
+- optional legacy capture-time incumbent, vehicle, related-procurement, and teaming clues
 - normalized cross-source evidence with explicit conflict reporting when official and commercial signals disagree
 
 `SAM.gov` remains the recommended official retrieval path. If a workspace intentionally needs GovTribe-only scan retrieval when `SAM_API_KEY` is unavailable, also set the explicit provider option:
@@ -313,7 +333,9 @@ The digest is where you pick stable IDs for tracked capture.
 
 ## 9. Run Capture Research
 
-You now have three supported capture paths:
+Use `--depth preliminary` for the human-reviewed beta. Supply the solicitation package and vendor profile. Verify current procurement status and amendments separately. Preliminary mode does no live market enrichment, even when GovTribe is enabled.
+
+Choose the input that matches your workspace.
 
 - tracked capture from a digest stable ID such as `A1`
 - direct local-file capture with one or more `--file` inputs plus metadata
@@ -324,13 +346,13 @@ You now have three supported capture paths:
 Ask:
 
 ```text
-Use pwin-ai-opportunities and research A1 with full capture depth.
+Use pwin-ai-opportunities and research A1 with explicit preliminary depth (--depth preliminary).
 ```
 
 In Claude Code, use:
 
 ```text
-/pwin-research workspace path $PWD and entry A1 with full capture depth
+/pwin-research workspace path $PWD and entry A1 with explicit preliminary depth (--depth preliminary)
 ```
 
 ### Direct local-file capture
@@ -344,7 +366,7 @@ python3 "$PWIN_AI_OPPS_ROOT/scripts/capture/run_capture_research.py" \
   --buyer "Department of Example" \
   --summary "Direct local-file capture from downloaded solicitation artifacts." \
   --solicitation-number "ABC123" \
-  --depth full_360
+  --depth preliminary
 ```
 
 Optional metadata for direct local-file capture includes `--url` and `--notice-id` when you have them.
@@ -356,7 +378,7 @@ python3 "$PWIN_AI_OPPS_ROOT/scripts/capture/run_capture_research.py" \
   --workspace "$PWD" \
   --entry "A1" \
   --file "/absolute/path/to/amendment.pdf" \
-  --depth full_360
+  --depth preliminary
 ```
 
 All three capture modes write fresh artifacts under:
@@ -364,7 +386,13 @@ All three capture modes write fresh artifacts under:
 - `procurement/capture-briefs/`
 - `procurement/capture-evidence/`
 
-If `GovTribe MCP` is enabled and configured, capture evidence may include:
+### Legacy capture
+
+The legacy `full_360` path checks package and profile understanding before market research. Material ambiguities pause for source-linked questions. Model or parsing failures return `TECHNICAL_BLOCKED`. See the [clarification and resume instructions](references/capture-clarification.md).
+
+The understanding checkpoint defaults to high reasoning effort. Use `PWIN_UNDERSTANDING_REASONING_EFFORT` and `PWIN_UNDERSTANDING_MODEL` for checkpoint overrides. See the [semantic acceptance protocol](plans/semantic-classification-acceptance.md).
+
+With GovTribe enabled, legacy capture evidence may include the following fields.
 
 - `commercial_intel.source_statuses`
 - `commercial_intel.matches`
@@ -426,7 +454,7 @@ That feedback is logged to `procurement/feedback-events.jsonl` and applied to fu
 
 1. Clone the repo with your normal authenticated GitHub method.
 2. Export `SAM_API_KEY`.
-3. Export `OPENAI_API_KEY` if you want the shipped reasoning path.
+3. Export `OPENAI_API_KEY` for capture or model-assisted scans.
 4. Export `GOVTRIBE_MCP_API_KEY` only if you want the optional GovTribe sidecar.
 5. Create a workspace.
 6. Bootstrap it from the company website.
@@ -443,8 +471,8 @@ These are helpful for debugging or CI. In normal OpenClaw and Codex usage, prefe
 python3 "$PWIN_AI_OPPS_ROOT/scripts/bootstrap/bootstrap_workspace.py" --workspace "$PWD" --company-url "https://example.com"
 python3 "$PWIN_AI_OPPS_ROOT/scripts/scan/run_scan.py" --workspace "$PWD" --horizon "30-45" --federal-only
 python3 "$PWIN_AI_OPPS_ROOT/scripts/show/show_digest.py" --workspace "$PWD" --date latest
-python3 "$PWIN_AI_OPPS_ROOT/scripts/capture/run_capture_research.py" --workspace "$PWD" --entry "A1" --depth full_360
-python3 "$PWIN_AI_OPPS_ROOT/scripts/capture/run_capture_research.py" --workspace "$PWD" --file "/absolute/path/to/PWS.pdf" --file "/absolute/path/to/QA.docx" --title "Example opportunity" --buyer "Department of Example" --summary "Direct local-file capture from downloaded solicitation artifacts." --solicitation-number "ABC123" --depth full_360
-python3 "$PWIN_AI_OPPS_ROOT/scripts/capture/run_capture_research.py" --workspace "$PWD" --entry "A1" --file "/absolute/path/to/amendment.pdf" --depth full_360
+python3 "$PWIN_AI_OPPS_ROOT/scripts/capture/run_capture_research.py" --workspace "$PWD" --entry "A1" --depth preliminary
+python3 "$PWIN_AI_OPPS_ROOT/scripts/capture/run_capture_research.py" --workspace "$PWD" --file "/absolute/path/to/PWS.pdf" --file "/absolute/path/to/QA.docx" --title "Example opportunity" --buyer "Department of Example" --summary "Direct local-file capture from downloaded solicitation artifacts." --solicitation-number "ABC123" --depth preliminary
+python3 "$PWIN_AI_OPPS_ROOT/scripts/capture/run_capture_research.py" --workspace "$PWD" --entry "A1" --file "/absolute/path/to/amendment.pdf" --depth preliminary
 python3 "$PWIN_AI_OPPS_ROOT/scripts/feedback/apply_feedback.py" --workspace "$PWD" --text "never show grants"
 ```
